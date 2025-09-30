@@ -1,0 +1,20 @@
+@page "/low-stock-alert"
+
+<PageTitle>Low Stock Alert - FullStack App</PageTitle>
+
+<ComingSoon Title="Low Stock Alerts"
+           Features="@lowStockFeatures"
+           ProgressPercentage="15" />
+
+@code {
+    private List<string> lowStockFeatures = new()
+    {
+        "Real-time stock monitoring",
+        "Custom threshold configuration",
+        "Automatic email notifications",
+        "Critical products dashboard",
+        "Alert history",
+        "Integration with purchasing system",
+        "Restocking reports"
+    };
+}

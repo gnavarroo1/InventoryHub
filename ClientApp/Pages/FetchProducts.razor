@@ -1,0 +1,220 @@
+@page "/fetchproducts"
+@using System.Text.Json
+@inject HttpClient HttpClient
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Product List - InventoryHub</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h3 class="mb-4">
+                <i class="fas fa-box-open"></i> Product Inventory
+            </h3>
+            
+            @if (isLoading)
+            {
+                <div class="d-flex justify-content-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <span class="ms-2">Loading products...</span>
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Error:</strong> @errorMessage
+                    <button class="btn btn-outline-danger btn-sm ms-2" @onclick="LoadProducts">
+                        <i class="fas fa-redo"></i> Retry
+                    </button>
+                </div>
+            }
+            else if (products != null && products.Any())
+            {
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Products</h5>
+                                <h2>@products.Count()</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Stock</h5>
+                                <h2>@products.Sum(p => p.Stock)</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Product List</h5>
+                        <button class="btn btn-outline-primary btn-sm" @onclick="LoadProducts">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Stock</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var product in products)
+                                    {
+                                        <tr>
+                                            <td>@product.Id</td>
+                                            <td>
+                                                <strong>@product.Name</strong>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">@product.Category.Name</span>
+                                            </td>
+                                            <td>
+                                                <span class="text-success fw-bold">$@product.Price.ToString("F2")</span>
+                                            </td>
+                                            <td class="text-end">
+                                                <span class="badge @GetStockBadgeClass(product.Stock)">
+                                                    @product.Stock units
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <a href="/product-details/@product.Id" class="btn btn-outline-primary btn-sm">
+                                                    <i class="fas fa-eye"></i> View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle"></i>
+                    No products found in the inventory.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private Product[]? products;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        isLoading = true;
+        errorMessage = null;
+        StateHasChanged();
+
+        try
+        {
+            // Configurar timeout para la solicitud HTTP
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            
+            // Realizar llamada a la API con manejo de errores robusto
+            var response = await HttpClient.GetAsync("api/productlist", cts.Token);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync();
+                
+                if (!string.IsNullOrWhiteSpace(json))
+                {
+                    var options = new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    };
+                    
+                    products = JsonSerializer.Deserialize<Product[]>(json, options);
+                    
+                    if (products == null || !products.Any())
+                    {
+                        errorMessage = "No products were returned from the server.";
+                    }
+                }
+                else
+                {
+                    errorMessage = "Empty response received from server.";
+                }
+            }
+            else
+            {
+                errorMessage = $"Server returned error: {response.StatusCode} - {response.ReasonPhrase}";
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Request timed out. Please check your connection and try again.";
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Network error: {ex.Message}";
+        }
+        catch (JsonException ex)
+        {
+            errorMessage = $"Invalid JSON response: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unexpected error: {ex.Message}";
+            
+            // Log error to console for debugging
+            await JSRuntime.InvokeVoidAsync("console.error", "Product loading error:", ex.ToString());
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetStockBadgeClass(int stock)
+    {
+        return stock switch
+        {
+            <= 5 => "bg-danger",
+            <= 15 => "bg-warning",
+            _ => "bg-success"
+        };
+    }
+
+    public class Product
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public double Price { get; set; }
+        public int Stock { get; set; }
+        public Category Category { get; set; } = new();
+    }
+
+    public class Category
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+}

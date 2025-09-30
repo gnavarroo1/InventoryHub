@@ -1,0 +1,19 @@
+@page "/categories"
+
+<PageTitle>Categories - FullStack App</PageTitle>
+
+<ComingSoon Title="Category Management"
+           Features="@categoryFeatures"
+           ProgressPercentage="30" />
+
+@code {
+    private List<string> categoryFeatures = new()
+    {
+        "View all categories",
+        "Advanced search and filtering",
+        "Inline category editing",
+        "Deletion with confirmation",
+        "Product statistics by category",
+        "Category import/export"
+    };
+}

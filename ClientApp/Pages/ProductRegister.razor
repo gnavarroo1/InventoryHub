@@ -1,0 +1,393 @@
+@page "/product-register"
+@using System.Text.Json
+@using System.Text
+@inject HttpClient HttpClient
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+
+<PageTitle>Add Product - InventoryHub</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="/fetchproducts" class="text-decoration-none">Products</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">Add Product</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle"></i> Add New Product
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>Error:</strong> @errorMessage
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <div class="alert alert-success" role="alert">
+                            <i class="fas fa-check-circle"></i>
+                            <strong>Success:</strong> @successMessage
+                        </div>
+                    }
+
+                    <EditForm Model="newProduct" OnValidSubmit="HandleSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger" />
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="productName" class="form-label">
+                                        <strong>Product Name</strong> <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control @GetValidationClass(nameof(newProduct.Name))" 
+                                           id="productName" 
+                                           @bind="newProduct.Name" 
+                                           placeholder="Enter product name"
+                                           required />
+                                    @if (validationErrors.ContainsKey(nameof(newProduct.Name)))
+                                    {
+                                        <div class="invalid-feedback">
+                                            @validationErrors[nameof(newProduct.Name)]
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="productCategory" class="form-label">
+                                        <strong>Category</strong> <span class="text-danger">*</span>
+                                    </label>
+                                    @if (isLoadingCategories)
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            <span>Loading categories...</span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <select class="form-select @GetValidationClass(nameof(newProduct.CategoryId))" 
+                                                id="productCategory" 
+                                                @bind="newProduct.CategoryId" 
+                                                required>
+                                            <option value="0">Select a category</option>
+                                            @if (categories != null)
+                                            {
+                                                @foreach (var category in categories)
+                                                {
+                                                    <option value="@category.Id">@category.Name</option>
+                                                }
+                                            }
+                                        </select>
+                                        @if (validationErrors.ContainsKey(nameof(newProduct.CategoryId)))
+                                        {
+                                            <div class="invalid-feedback">
+                                                @validationErrors[nameof(newProduct.CategoryId)]
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="productPrice" class="form-label">
+                                        <strong>Price</strong> <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" 
+                                               class="form-control @GetValidationClass(nameof(newProduct.Price))" 
+                                               id="productPrice" 
+                                               @bind="newProduct.Price" 
+                                               step="0.01" 
+                                               min="0"
+                                               placeholder="0.00"
+                                               required />
+                                    </div>
+                                    @if (validationErrors.ContainsKey(nameof(newProduct.Price)))
+                                    {
+                                        <div class="invalid-feedback">
+                                            @validationErrors[nameof(newProduct.Price)]
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="productStock" class="form-label">
+                                        <strong>Initial Stock</strong> <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control @GetValidationClass(nameof(newProduct.Stock))" 
+                                           id="productStock" 
+                                           @bind="newProduct.Stock" 
+                                           min="0"
+                                           placeholder="0"
+                                           required />
+                                    @if (validationErrors.ContainsKey(nameof(newProduct.Stock)))
+                                    {
+                                        <div class="invalid-feedback">
+                                            @validationErrors[nameof(newProduct.Stock)]
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="productDescription" class="form-label">
+                                <strong>Description</strong>
+                            </label>
+                            <textarea class="form-control" 
+                                      id="productDescription" 
+                                      @bind="newProduct.Description" 
+                                      rows="3"
+                                      placeholder="Enter product description (optional)"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="productSku" class="form-label">
+                                <strong>SKU</strong>
+                            </label>
+                            <input type="text" 
+                                   class="form-control @GetValidationClass(nameof(newProduct.Sku))" 
+                                   id="productSku" 
+                                   @bind="newProduct.Sku" 
+                                   placeholder="Enter SKU (optional)" />
+                            @if (validationErrors.ContainsKey(nameof(newProduct.Sku)))
+                            {
+                                <div class="invalid-feedback">
+                                    @validationErrors[nameof(newProduct.Sku)]
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="minimumStock" class="form-label">
+                                <strong>Minimum Stock Alert</strong>
+                            </label>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="minimumStock" 
+                                   @bind="newProduct.MinimumStock" 
+                                   min="0"
+                                   placeholder="10" />
+                            <div class="form-text">
+                                Set the minimum stock level to receive low stock alerts.
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" @click="GoBack">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Creating...</span>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-save"></i>
+                                    <span>Create Product</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private CreateProductDto newProduct = new();
+    private List<CategoryDto>? categories;
+    private bool isLoadingCategories = true;
+    private bool isSubmitting = false;
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private Dictionary<string, string> validationErrors = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCategories();
+    }
+
+    private async Task LoadCategories()
+    {
+        try
+        {
+            isLoadingCategories = true;
+            var response = await HttpClient.GetAsync("http://localhost:5247/api/categories");
+            
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync();
+                categories = JsonSerializer.Deserialize<List<CategoryDto>>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+            }
+            else
+            {
+                errorMessage = "Failed to load categories.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading categories: {ex.Message}";
+            await JSRuntime.InvokeVoidAsync("console.error", "Categories loading error:", ex.ToString());
+        }
+        finally
+        {
+            isLoadingCategories = false;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (!ValidateForm()) return;
+
+        try
+        {
+            isSubmitting = true;
+            errorMessage = string.Empty;
+            successMessage = string.Empty;
+            StateHasChanged();
+
+            var json = JsonSerializer.Serialize(newProduct, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            });
+
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            var response = await HttpClient.PostAsync("http://localhost:5247/api/products", content);
+
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Product created successfully!";
+                
+                // Reset form
+                newProduct = new CreateProductDto();
+                validationErrors.Clear();
+                
+                // Navigate to products list after a short delay
+                await Task.Delay(1500);
+                Navigation.NavigateTo("/fetchproducts");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                errorMessage = $"Failed to create product. Status: {response.StatusCode}";
+                
+                if (!string.IsNullOrEmpty(errorContent))
+                {
+                    try
+                    {
+                        var errorResponse = JsonSerializer.Deserialize<Dictionary<string, object>>(errorContent);
+                        if (errorResponse != null && errorResponse.ContainsKey("message"))
+                        {
+                            errorMessage = errorResponse["message"].ToString() ?? errorMessage;
+                        }
+                    }
+                    catch
+                    {
+                        // If we can't parse the error, use the default message
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error creating product: {ex.Message}";
+            await JSRuntime.InvokeVoidAsync("console.error", "Product creation error:", ex.ToString());
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    private bool ValidateForm()
+    {
+        validationErrors.Clear();
+
+        if (string.IsNullOrWhiteSpace(newProduct.Name))
+        {
+            validationErrors[nameof(newProduct.Name)] = "Product name is required.";
+        }
+
+        if (newProduct.CategoryId <= 0)
+        {
+            validationErrors[nameof(newProduct.CategoryId)] = "Please select a category.";
+        }
+
+        if (newProduct.Price <= 0)
+        {
+            validationErrors[nameof(newProduct.Price)] = "Price must be greater than 0.";
+        }
+
+        if (newProduct.Stock < 0)
+        {
+            validationErrors[nameof(newProduct.Stock)] = "Stock cannot be negative.";
+        }
+
+        return validationErrors.Count == 0;
+    }
+
+    private string GetValidationClass(string fieldName)
+    {
+        return validationErrors.ContainsKey(fieldName) ? "is-invalid" : "";
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/fetchproducts");
+    }
+
+    public class CreateProductDto
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public double Price { get; set; }
+        public int Stock { get; set; }
+        public int CategoryId { get; set; }
+        public string Sku { get; set; } = string.Empty;
+        public int MinimumStock { get; set; } = 10;
+    }
+
+    public class CategoryDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+    }
+}

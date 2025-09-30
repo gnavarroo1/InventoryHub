@@ -1,0 +1,19 @@
+@page "/add-category"
+
+<PageTitle>Add Category - FullStack App</PageTitle>
+
+<ComingSoon Title="Add New Category"
+           Features="@addCategoryFeatures"
+           ProgressPercentage="25" />
+
+@code {
+    private List<string> addCategoryFeatures = new()
+    {
+        "Category creation form",
+        "Real-time validation",
+        "Image upload for categories",
+        "Metadata configuration",
+        "Preview before saving",
+        "Integration with product system"
+    };
+}

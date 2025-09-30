@@ -1,0 +1,20 @@
+@page "/settings"
+
+<PageTitle>Settings - FullStack App</PageTitle>
+
+<ComingSoon Title="System Settings"
+           Features="@settingsFeatures"
+           ProgressPercentage="10" />
+
+@code {
+    private List<string> settingsFeatures = new()
+    {
+        "User profile configuration",
+        "Notification preferences",
+        "Theme and appearance settings",
+        "Permissions and roles management",
+        "Automatic backup configuration",
+        "External services integration",
+        "Advanced security settings"
+    };
+}

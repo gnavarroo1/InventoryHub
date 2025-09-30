@@ -1,0 +1,39 @@
+@page "/test"
+
+<PageTitle>Test Page</PageTitle>
+
+<h3>Test Page</h3>
+
+<p>This is a test page to verify Blazor is working correctly.</p>
+
+<div class="card">
+    <div class="card-header">
+        <h4>Test Form</h4>
+    </div>
+    <div class="card-body">
+        <form>
+            <div class="mb-3">
+                <label for="testInput" class="form-label">Test Input</label>
+                <input type="text" class="form-control" id="testInput" @bind="testValue" />
+            </div>
+            <button type="button" class="btn btn-primary" @onclick="TestClick">Test Button</button>
+        </form>
+        
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div class="alert alert-info mt-3">
+                @message
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private string testValue = "";
+    private string message = "";
+
+    private void TestClick()
+    {
+        message = $"Button clicked! Input value: {testValue}";
+    }
+}

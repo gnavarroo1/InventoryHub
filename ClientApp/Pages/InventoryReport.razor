@@ -1,0 +1,20 @@
+@page "/inventory-report"
+
+<PageTitle>Inventory Report - FullStack App</PageTitle>
+
+<ComingSoon Title="Inventory Report"
+           Features="@inventoryReportFeatures"
+           ProgressPercentage="20" />
+
+@code {
+    private List<string> inventoryReportFeatures = new()
+    {
+        "Dashboard with key metrics",
+        "Interactive stock charts",
+        "Reports by category and period",
+        "PDF and Excel export",
+        "Critical stock alerts",
+        "Inventory trend analysis",
+        "Monthly/annual comparisons"
+    };
+}
